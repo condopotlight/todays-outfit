@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today's Outfit</title>
+<!-- installable app (Add to Home Screen on iPhone, Install on Android) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7f4f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Outfit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: #f7f4f0; color: #1f1b18; display: flex; justify-content: center; }
+  .wrap { width: min(440px, 100%);
+          padding: calc(28px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right))
+                   calc(28px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+          display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+          grid-template-areas: "date" "wx" "occ" "outfit" "words" "shuffle"; }
+  #date { grid-area: date; } #wx { grid-area: wx; } #occ { grid-area: occ; }
+  #outfit { grid-area: outfit; } .words { grid-area: words; } #shuffle { grid-area: shuffle; }
+  h1 { font-size: 13px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #8a817a; margin: 0 0 14px; text-align: center; }
+  .outfit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .piece { position: relative; border: 0; padding: 0; background: #eeebe7; border-radius: 14px; overflow: hidden; aspect-ratio: 3/4; }
+  .swap { position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer;
+          display: grid; place-items: center; background: rgba(255,255,255,.92); color: #1f1b18;
+          box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .swap:active { transform: scale(.9); }
+  .flash { position: absolute; left: 8px; right: 46px; bottom: 10px; padding: 5px 8px; border-radius: 8px; font-size: 12px;
+           background: rgba(31,27,24,.85); color: #fff; text-align: center; }
+  .piece img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .words { margin: 16px 2px 18px; text-align: center; }
+  .pitch { margin: 0; font: 600 17px/1.35 Georgia, "Times New Roman", serif; }
+  .compliment { margin: 8px 0 0; color: #8a817a; font-size: 14px; font-style: italic; }
+  .shuffle { width: 100%; font: inherit; font-size: 16px; padding: 14px; border-radius: 12px; cursor: pointer;
+             border: 1px solid #1f1b18; background: #1f1b18; color: #fff; }
+
+  .weather { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .slot { background: #fff; border-radius: 12px; padding: 8px 6px; text-align: center; }
+  .slot .when { font-size: 11px; color: #8a817a; text-transform: uppercase; letter-spacing: .06em; }
+  .slot .ico { font-size: 22px; line-height: 1.3; }
+  .slot .temp { font-weight: 600; }
+  .wx-note { text-align: center; color: #8a817a; font-size: 12px; margin: 0 0 12px; }
+
+  /* rain card: only on rainy days, meant to grab attention */
+  .rain { position: relative; overflow: hidden; margin-bottom: 12px; padding: 14px 16px; border-radius: 16px; color: #fff;
+          background: linear-gradient(135deg, #1e4fd8 0%, #2b7bf0 55%, #3fa3ff 100%);
+          box-shadow: 0 8px 22px rgba(30, 79, 216, .35); }
+  .rain-head { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .rain-head .big { font-size: 30px; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px) rotate(-6deg); } }
+  .rain ul { list-style: none; margin: 8px 0 12px; padding: 0; font-size: 15px; }
+  .rain li { padding: 3px 0; }
+  .rain li b { font-weight: 700; }
+  .rain-btn { width: 100%; font: inherit; font-weight: 600; font-size: 14px; padding: 10px; border-radius: 10px; cursor: pointer;
+              border: 2px solid #fff; background: transparent; color: #fff; }
+  .rain-btn[aria-pressed="true"] { background: #fff; color: #1e4fd8; }
+
+  /* occasion switch */
+  .occ { display: flex; background: #ebe6e0; border-radius: 12px; padding: 3px; margin: 0 0 12px; }
+  .occ button { flex: 1; border: 0; background: none; font: inherit; font-size: 13px; padding: 8px 2px; border-radius: 9px;
+                cursor: pointer; color: #5a524b; }
+  .occ button[aria-pressed="true"] { background: #fff; color: #1f1b18; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  /* ---- tablet, portrait: same layout, roomier ---- */
+  @media (min-width: 700px) {
+    body { font-size: 17px; }
+    .wrap { width: min(680px, 100%); }
+    h1 { font-size: 15px; }
+    .outfit { gap: 14px; }
+    .pitch { font-size: 21px; }
+    .compliment { font-size: 16px; }
+    .occ button { font-size: 15px; padding: 11px 4px; }
+    .slot .ico { font-size: 28px; }
+    .slot .when { font-size: 12px; }
+    .shuffle { font-size: 18px; padding: 17px; }
+    .swap { width: 38px; height: 38px; right: 10px; bottom: 10px; }
+    .swap svg { width: 18px; height: 18px; }
+  }
+
+  /* ---- tablet, landscape (e.g. mounted on the closet door): info column + big outfit ---- */
+  @media (min-width: 900px) and (orientation: landscape) {
+    body { align-items: stretch; }
+    .wrap { width: min(1280px, 100%); height: 100vh; height: 100dvh; column-gap: 28px;
+            grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+            grid-template-rows: auto auto auto 1fr auto;
+            grid-template-areas: "date outfit" "wx outfit" "occ outfit" "words outfit" "shuffle outfit"; }
+    h1 { text-align: left; }
+    .words { align-self: center; text-align: left; margin: 12px 0; }
+    .outfit { height: 100%; min-height: 0; grid-template-rows: 1fr 1fr; }
+    .piece { aspect-ratio: auto; min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1 id="date"></h1>
+  <div id="wx"></div>
+  <div class="occ" id="occ"></div>
+  <div class="outfit" id="outfit"></div>
+  <div class="words">
+    <p class="pitch" id="pitch"></p>
+    <p class="compliment" id="compliment"></p>
+  </div>
+  <button class="shuffle" id="shuffle">Shuffle</button>
+</div>
+
+<script src="items.js"></script>
+<script src="style.js"></script>
+<script>
+// ---------- wardrobe ----------
+const STYLE = window.CLOSET_STYLE || {};
+const items = (window.CLOSET_ITEMS || []).map(i => ({ ...i, ...(STYLE[i.id] || {}), v: (STYLE[i.id] || {}).v || ['casual'] }));
+const byId = id => items.find(i => i.id === id);
+const month = new Date().getMonth(); // 0 = Jan
+const season = [10, 11, 0, 1, 2].includes(month) ? 'cold' : [5, 6, 7].includes(month) ? 'warm' : 'mild';
+const inSeason = i => !i.s || i.s === 'any' || season === 'mild' || i.s === season;
+const pool = c => items.filter(i => i.category === c && inSeason(i));
+const P = { top: pool('top'), bottom: pool('bottom'), shoes: pool('shoes'), acc: pool('accessory') };
+const SLOTS = ['top', 'bottom', 'shoes', 'acc'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const today = new Date().toDateString();
+// Rotation memory: how many times each piece has been shown, and the last outfit's pieces.
+let seen = JSON.parse(localStorage.getItem('outfit.seen') || '{}');
+let recent = [];
+const timesSeen = id => seen[id] || 0;
+const remember = o => {
+  recent = SLOTS.map(s => o[s]);
+  recent.forEach(id => seen[id] = timesSeen(id) + 1);
+  localStorage.setItem('outfit.seen', JSON.stringify(seen));
+};
+const common = (...lists) => lists.reduce((a, b) => a.filter(x => b.includes(x)));
+
+// ---------- styling rules ----------
+// Whole-outfit checks per occasion, on top of every piece being tagged for it.
+function fitsOccasion(v, top, bot, shoe) {
+  const wear = [top, bot, shoe];
+  if (v === 'date') return wear.some(x => x.glam);                         // at least one dressy statement
+  if (v === 'cute') return wear.some(x => x.sweet);                        // at least one playful piece
+  if (v === 'casual') return wear.filter(x => x.glam).length <= 1;         // relaxed, not dressed up
+  if (v === 'work') return top.fit !== 'cropped' && bot.len !== 'mini';    // nothing short or cropped
+  if (v === 'cozy') return bot.len === 'pants';                            // soft pants only
+  return true;
+}
+
+// Returns null if the combination breaks a hard rule, else { score, vibes }.
+function evaluate(o) {
+  const top = byId(o.top), bot = byId(o.bottom), shoe = byId(o.shoes), acc = byId(o.acc);
+  if (!top || !bot || !shoe || !acc) return null;
+
+  let vibes = common(top.v, bot.v, shoe.v, acc.v);                   // one shared occasion
+  if (occasion !== 'any') vibes = vibes.filter(v => v === occasion);
+  vibes = vibes.filter(v => fitsOccasion(v, top, bot, shoe));
+  if (!vibes.length) return null;
+  if (rainMode && [top, bot, shoe].some(x => x.rain === 'no')) return null;  // no satin/velvet/suede/open shoes
+  if ([top, bot].some(c => c.onlyShoe && c.onlyShoe !== shoe.shoe)) return null;
+  const wear = [top, bot, shoe];
+  if (wear.filter(x => x.tone === 'color').length > 1) return null;  // one statement color, max
+
+  let score = 0;
+  if (top.pair && top.pair === bot.pair) score += 3;                 // the original matching set
+  if (wear.some(x => x.tone === 'color')) score += 1;
+  if (top.tone !== 'color' && bot.tone !== 'color') score += 2;      // tonal or clean contrast
+
+  // proportion: one fitted half, one with volume or length
+  if (top.fit === 'relaxed' && bot.fit === 'full') score -= 3;
+  else if (['fitted', 'cropped'].includes(top.fit) && bot.fit === 'full') score += 3;
+  else if (top.fit === 'relaxed' && ['slim', 'straight'].includes(bot.fit)) score += 2;
+  else score += 1;
+  if (top.fab && bot.fab && top.fab !== bot.fab) score += 1;          // texture mix
+  if (top.fit === 'cropped' && bot.len === 'mini') score -= 2;
+
+  // shoes that suit the hem
+  score += ({
+    knee:    { mini: 3, midi: 2, maxi: 1, pants: -3 },
+    ankle:   { mini: 1, midi: 1, maxi: 2, pants: 2 },
+    sneaker: { mini: 2, midi: 0, maxi: 0, pants: 2 },
+    flat:    { mini: 2, midi: 1, maxi: 1, pants: 1 },
+    heel:    { mini: 1, midi: 2, maxi: 2, pants: 2 },
+  }[shoe.shoe] || {})[bot.len] ?? 0;
+  if (top.tone === 'light' && bot.tone === 'light' && shoe.tone === 'dark') score += 1;
+
+  if (acc.gold && wear.some(x => x.gold)) score += 1;                // gold echoes gold
+  if (rainMode && bot.rain === 'hem') score -= 4;                    // long hems drag in puddles
+  // rotation: nudge toward pieces seen less often, and never repeat the last outfit's pieces lightly
+  for (const s of SLOTS) {
+    const fewest = Math.min(...P[s].map(p => timesSeen(p.id)));
+    score -= Math.min(3, (timesSeen(o[s]) - fewest) * 0.75);
+  }
+  score -= SLOTS.filter(s => recent.includes(o[s])).length * 1.5;
+  return { score, vibes };
+}
+
+// Pick among the best-scoring candidates, weighted toward the top.
+function choose(cands) {
+  const scored = cands.map(o => ({ o, r: evaluate(o) })).filter(x => x.r);
+  if (!scored.length) return null;
+  const best = Math.max(...scored.map(x => x.r.score));
+  const top = scored.filter(x => x.r.score >= best - 2);
+  const w = top.map(x => 1 + x.r.score - (best - 2));
+  let n = Math.random() * w.reduce((a, b) => a + b);
+  const hit = top.find((_, i) => (n -= w[i]) < 0) || top[0];
+  const vibe = pick(hit.r.vibes);
+  return { ...hit.o, vibe, line: pitchFor(hit.o), joke: pick((JOKES[vibe] || []).concat(vibe === "date" ? JOKES.date2 : [], JOKES.any)) };
+}
+
+function allOutfits() {
+  const out = [];
+  for (const t of P.top) for (const b of P.bottom) for (const s of P.shoes) for (const a of P.acc)
+    out.push({ top: t.id, bottom: b.id, shoes: s.id, acc: a.id });
+  return out;
+}
+
+// ---------- words ----------
+// One line on why it works: picks one of the styling reasons that apply to this outfit.
+function pitchFor(o) {
+  const top = byId(o.top), bot = byId(o.bottom), shoe = byId(o.shoes), acc = byId(o.acc);
+  const T = top.hook, B = bot.hook, S = shoe.hook;
+  const pop = [top, bot, shoe].find(x => x.tone === 'color');
+  const gold = [top, bot, shoe].find(x => x.gold);
+  const lines = [];
+  if (rainMode) return pick([
+    `Rain-proofed: the ${S} laugh at puddles and the ${B} stay clear of the splash.`,
+    `Built for the downpour: no satin, no suede, nothing that drags; just the ${T} and ${S} doing their job.`,
+    `Wet-weather smart: the ${S} handle the puddles so the ${T} can stay the star.`,
+  ].map(l => l.replace(/(skirt|maxi|mini|midi) stay/, '$1 stays')));
+  if (top.pair && top.pair === bot.pair) lines.push(
+    `The full matching set: head-to-toe polish with zero thinking required.`,
+    `Wearing the set as a set reads instantly intentional; the ${S} just seal it.`);
+  if (shoe.shoe === 'knee' && bot.len === 'mini') lines.push(
+    `Mini skirt plus knee boots: all the leg, none of the chill.`,
+    `Short hem, tall boots: the classic winter cheat code.`);
+  if (pop) lines.push(
+    `The ${pop.colorWord || pop.color.toLowerCase()} does all the talking while the neutrals keep it chic.`,
+    `One pop of ${pop.colorWord || pop.color.toLowerCase()}, everything else calm: that's how color looks expensive.`);
+  if (['fitted', 'cropped'].includes(top.fit) && bot.fit === 'full') lines.push(
+    `Snug ${T} up top, volume from the ${B} below: waist defined, proportions perfect.`,
+    `Close on top, movement below: the ${T} keeps it sharp while the ${B} bring the swish.`.replace(/(skirt|maxi|mini|midi) bring/, '$1 brings'));
+  if (top.fit === 'relaxed' && bot.fit !== 'full') lines.push(
+    `An easy ${T} against the clean line of the ${B}: relaxed, never sloppy.`);
+  if (['fitted', 'cropped'].includes(top.fit) && bot.fit !== 'full') lines.push(
+    `Sleek ${T} into the ${B}: one long, streamlined line.`);
+  if (top.tone === 'dark' && bot.tone === 'dark') lines.push(
+    `All-dark everything: sleek, lengthening, and impossible to get wrong.`);
+  if (top.tone === 'light' && bot.tone === 'light') lines.push(
+    `Tonal neutrals from the ${T} to the ${B} read quietly expensive${shoe.tone === 'dark' ? `, and the ${S} ground it` : ''}.`);
+  if (top.tone !== bot.tone && !pop) lines.push(
+    `${top.tone === 'light' ? 'Light' : 'Dark'} over ${bot.tone}: crisp, graphic contrast that never misses.`);
+  if (top.fab && bot.fab && top.fab !== bot.fab) lines.push(
+    `${top.fab[0].toUpperCase() + top.fab.slice(1)} against ${bot.fab}: texture does the work so the colors don't have to.`);
+  if (bot.len === 'maxi' && shoe.shoe === 'ankle') lines.push(
+    `The ${S} peek out under the ${B} and sharpen the whole look.`);
+  if (gold && acc.gold) lines.push(
+    `The ${acc.hook} picks up the ${gold.goldBit}: small detail, big pulled-together energy.`);
+  return pick(lines.length ? lines : [`The ${T}, ${B} and ${S} just work. Trust it.`]);
+}
+
+const JOKES = {
+  any: [
+    "Mirrors are going to start charging you rent.",
+    "Somewhere a fashion editor just felt a disturbance in the force.",
+    "Your closet just high-fived itself.",
+    "Warning: may cause spontaneous \"where did you get that?\"",
+    "You look like the \"after\" photo.",
+    "Pinterest called. They want their whole board back.",
+    "Even your coffee is going to try harder today.",
+    "This outfit has better plans than most people.",
+    "Strangers will assume you have a stylist. Let them.",
+    "Your reflection just asked for your autograph.",
+  ],
+  work: [
+    "Your inbox doesn't deserve you, but it's getting you anyway.",
+    "HR may need a policy on being this put-together.",
+    "You look like you just got promoted. Did you?",
+    "That meeting could've been an email. Now it's a runway.",
+  ],
+  date: [
+    "Your date should bring a backup outfit just to keep up.",
+    "Someone's about to forget their own name.",
+    "Romance novels are taking notes.",
+  ],
+  date2: [
+    "The dance floor has been notified.",
+    "Bouncers will wave you in out of pure respect.",
+    "Photographers, please form an orderly line.",
+  ],
+  casual: [
+    "You make running errands look like a campaign shoot.",
+    "The grocery store is not ready for this.",
+    "Effortless? Sure. Illegally cute? Also yes.",
+  ],
+  cozy: [
+    "Sweatpants energy, red-carpet results.",
+    "Your couch is honored to host you.",
+    "Cozy has never looked this smug.",
+  ],
+  cute: [
+    "Puppies everywhere are feeling competitive.",
+    "Too cute to be legal before noon.",
+    "Somebody's going to ask if you're an influencer. Say yes.",
+  ],
+};
+
+// ---------- app ----------
+// Occasion switch: label -> style tag
+const OCCASIONS = [['any', 'Any'], ['casual', 'Casual'], ['cozy', 'Cozy'], ['work', 'Work'], ['cute', 'Cute'], ['date', 'Date']];
+let occasion = 'any';
+let rainMode = false;   // "Dress for rain", offered only on rainy days
+let outfit;
+
+function renderOccasions() {
+  document.getElementById('occ').innerHTML = OCCASIONS.map(([k, label]) =>
+    `<button data-occ="${k}" aria-pressed="${occasion === k}">${label}</button>`).join('');
+}
+document.getElementById('occ').onclick = e => {
+  const b = e.target.closest('[data-occ]');
+  if (!b || b.dataset.occ === occasion) return;
+  occasion = b.dataset.occ; renderOccasions(); shuffle();
+};
+
+// Build the outfit around the top or bottom you've seen least (that fits this occasion),
+// then pick the best-styled outfit that includes it. Every piece gets its turn.
+function shuffle() {
+  const valid = allOutfits().filter(o => evaluate(o));
+  if (valid.length) {
+    const clothes = [...new Set(valid.flatMap(o => [o.top, o.bottom]))];
+    const fewest = Math.min(...clothes.map(timesSeen));
+    const least = clothes.filter(id => timesSeen(id) === fewest);
+    const fresh = least.filter(id => !recent.includes(id));          // not in the outfit just shown
+    const anchor = pick(fresh.length ? fresh : least);
+    const slot = byId(anchor).category;
+    outfit = choose(valid.filter(o => o[slot] === anchor)) || outfit;
+  }
+  remember(outfit);
+  skipped = {};
+  renderOutfit();
+}
+
+// Swap one piece for another that still works with the other three (same occasion and rain rules).
+// Pieces passed over are skipped until every alternative has been offered, then it cycles.
+let skipped = {};
+function swapPiece(slot) {
+  const others = { ...outfit };
+  const tryPool = () => P[slot]
+    .filter(p => p.id !== outfit[slot] && !(skipped[slot] || []).includes(p.id))
+    .map(p => ({ top: others.top, bottom: others.bottom, shoes: others.shoes, acc: others.acc, [slot]: p.id }));
+  skipped[slot] = [...(skipped[slot] || []), outfit[slot]];
+  let next = choose(tryPool());
+  if (!next && skipped[slot].length > 1) { skipped[slot] = [outfit[slot]]; next = choose(tryPool()); } // start the cycle over
+  if (!next) { flash(slot, 'No other match'); return; }
+  outfit = { ...next, joke: outfit.joke };                       // keep the compliment, refresh the pitch
+  seen[outfit[slot]] = timesSeen(outfit[slot]) + 1;
+  localStorage.setItem('outfit.seen', JSON.stringify(seen));
+  renderOutfit();
+}
+
+function renderOutfit() {
+  document.getElementById('outfit').innerHTML = SLOTS.map(s => {
+    const i = byId(outfit[s]);
+    return `<div class="piece" data-slot="${s}"><img src="${i.image}" alt="${i.name}" title="${i.name}">
+      <button class="swap" data-swap="${s}" title="Swap this ${s === 'acc' ? 'accessory' : s}" aria-label="Swap this piece">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+      </button></div>`;
+  }).join('');
+  document.getElementById('pitch').textContent = outfit.line;
+  document.getElementById('compliment').textContent = outfit.joke;
+}
+
+function flash(slot, msg) {
+  const el = document.querySelector(`.piece[data-slot="${slot}"]`);
+  if (!el || el.querySelector('.flash')) return;
+  el.insertAdjacentHTML('beforeend', `<div class="flash">${msg}</div>`);
+  setTimeout(() => el.querySelector('.flash')?.remove(), 1400);
+}
+
+document.getElementById('outfit').onclick = e => {
+  const b = e.target.closest('[data-swap]');
+  if (b) swapPiece(b.dataset.swap);
+};
+
+// ---------- weather (Toronto, °C, via Open-Meteo: free, no key) ----------
+const WX = { lat: 43.6532, lon: -79.3832, tz: 'America/Toronto' };
+const SLOT_HOURS = [['Morning', 7, 11], ['Noon', 11, 14], ['Afternoon', 14, 18]]; // [label, from, to)
+const RAIN_MIN = 0.5;   // mm per hour; anything less is drizzle and ignored
+
+function icon(code, rain) {
+  if (code >= 95) return '⛈️';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '🌨️';
+  if (rain >= RAIN_MIN) return code >= 80 ? '🌦️' : '🌧️';
+  if (code === 45 || code === 48) return '🌫️';
+  if (code === 0) return '☀️';
+  if (code <= 2) return '⛅';
+  return '☁️';                                   // overcast, or drizzle we're ignoring
+}
+const hourLabel = h => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+const intensity = mm => mm >= 7.6 ? 'Heavy rain' : mm >= 2.5 ? 'Moderate rain' : 'Light rain'; // by the wettest hour
+
+async function loadWeather() {
+  const box = document.getElementById('wx');
+  const key = 'wx.' + today;
+  let data = JSON.parse(localStorage.getItem(key) || 'null');
+  if (!data || Date.now() - data.at > 60 * 60 * 1000) {          // refresh at most hourly
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}` +
+        `&hourly=temperature_2m,rain,showers,weather_code&timezone=${encodeURIComponent(WX.tz)}&forecast_days=1`;
+      const j = await (await fetch(url)).json();
+      data = { at: Date.now(), h: j.hourly };
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      if (!data) { box.innerHTML = '<p class="wx-note">Weather unavailable right now.</p>'; return; }
+    }
+  }
+  const h = data.h;
+  const at = hr => h.time.findIndex(t => +t.slice(11, 13) === hr);
+  const rainAt = i => (h.rain[i] || 0) + (h.showers[i] || 0);
+
+  const slots = SLOT_HOURS.map(([label, from, to]) => {
+    const idx = []; for (let hr = from; hr < to; hr++) { const i = at(hr); if (i >= 0) idx.push(i); }
+    const temps = idx.map(i => h.temperature_2m[i]);
+    const worst = idx.reduce((a, i) => h.weather_code[i] > h.weather_code[a] ? i : a, idx[0]); // most severe hour
+    const rain = Math.max(...idx.map(rainAt));
+    const lo = Math.round(Math.min(...temps)), hi = Math.round(Math.max(...temps));
+    return `<div class="slot"><div class="when">${label}</div><div class="ico">${icon(h.weather_code[worst], rain)}</div>
+            <div class="temp">${lo === hi ? lo : lo + '–' + hi}°</div></div>`;
+  }).join('');
+
+  // Rain alert: group rainy hours (7am–6pm) into stretches, ignoring drizzle
+  const spells = []; let cur = null;
+  for (let hr = 7; hr < 18; hr++) {
+    const i = at(hr), mm = i >= 0 ? rainAt(i) : 0;
+    if (mm >= RAIN_MIN) { if (cur) { cur.to = hr + 1; cur.total += mm; cur.peak = Math.max(cur.peak, mm); } else cur = { from: hr, to: hr + 1, total: mm, peak: mm }; }
+    else if (cur) { spells.push(cur); cur = null; }
+  }
+  if (cur) spells.push(cur);
+  const alert = spells.length ? `<div class="rain">
+      <div class="rain-head"><span class="big">☂️</span>Bring an umbrella</div>
+      <ul>${spells.map(s => `<li><b>${hourLabel(s.from)}–${hourLabel(s.to)}</b> · ${intensity(s.peak)} · ${Math.max(1, Math.round(s.total))} mm</li>`).join('')}</ul>
+      <button class="rain-btn" id="rainBtn" aria-pressed="${rainMode}">${rainMode ? '✓ Dressed for rain' : 'Dress for the rain'}</button>
+    </div>` : '';
+
+  box.innerHTML = `<div class="weather">${slots}</div>${alert}`;
+  const btn = document.getElementById('rainBtn');
+  if (btn) btn.onclick = () => {
+    rainMode = !rainMode;
+    btn.setAttribute('aria-pressed', rainMode);
+    btn.textContent = rainMode ? '✓ Dressed for rain' : 'Dress for the rain';
+    shuffle();
+  };
+}
+
+document.getElementById('date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+document.getElementById('shuffle').onclick = shuffle;
+renderOccasions();
+shuffle();
+loadWeather();
+
+// Always-on devices (closet tablet): keep the forecast fresh, and start a new day after midnight.
+const openedOn = new Date().toDateString();
+setInterval(() => {
+  if (new Date().toDateString() !== openedOn) location.reload();   // new date, new forecast, new outfit
+  else loadWeather();                                              // re-fetches at most hourly
+}, 30 * 60 * 1000);
+
+// Offline support (only works when served over http/https, not from a double-clicked file)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

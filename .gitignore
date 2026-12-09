@@ -1,0 +1,9 @@
+# original product photos, replaced by the cropped single-piece versions
+images/originals/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+node_modules/
