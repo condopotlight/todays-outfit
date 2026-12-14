@@ -32,6 +32,12 @@ Weather comes from [Open-Meteo](https://open-meteo.com/) (free, no key).
 
 ## Adding new pieces
 
+**In the app:** tap **＋ Add clothes** under Shuffle, take or choose a photo, give it a name, and tap its type, occasions and styling tags (the same tags as `style.js`; occasions come from the fixed list only). It joins the shuffle right away, and the next outfit shows it if it suits the current occasion. Tap **＋ Add clothes** again to change or remove pieces you added.
+
+Pieces added in the app are saved on that device only (the photo is shrunk and kept in the browser's storage). The website, the home-screen app and the iPhone app each keep their own, so add a piece on the device where you'll use it.
+
+**In the code** (pieces that every device gets):
+
 1. Put the photo in `images/` (one piece per photo, no text on it).
 2. Add an entry to `items.js` with a unique `id`, `name`, `category` (`top`, `bottom`, `shoes` or `accessory`), `color` and `image`.
 3. Add its tags to `style.js` under the same `id` (see the key at the top of that file).
