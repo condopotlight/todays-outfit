@@ -35,7 +35,7 @@ Weather comes from [Open-Meteo](https://open-meteo.com/) (free, no key).
 1. Put the photo in `images/` (one piece per photo, no text on it).
 2. Add an entry to `items.js` with a unique `id`, `name`, `category` (`top`, `bottom`, `shoes` or `accessory`), `color` and `image`.
 3. Add its tags to `style.js` under the same `id` (see the key at the top of that file).
-4. Push to `main`. Once the repo is linked in Netlify (Project configuration > Build & deploy > Link repository), the site redeploys automatically and installed apps update the next time they open online.
+4. Push to `main`. Netlify redeploys the site automatically within a minute and installed apps update the next time they open online.
 
 If you replace a photo but keep the same file name, bump `VERSION` in `sw.js` so devices fetch the new one.
 
