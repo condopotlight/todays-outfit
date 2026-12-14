@@ -23,9 +23,9 @@
           padding: calc(28px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right))
                    calc(28px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
           display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
-          grid-template-areas: "date" "wx" "occ" "outfit" "words" "shuffle"; }
+          grid-template-areas: "date" "wx" "occ" "outfit" "words" "shuffle" "add"; }
   #date { grid-area: date; } #wx { grid-area: wx; } #occ { grid-area: occ; }
-  #outfit { grid-area: outfit; } .words { grid-area: words; } #shuffle { grid-area: shuffle; }
+  #outfit { grid-area: outfit; } .words { grid-area: words; } #shuffle { grid-area: shuffle; } #addBtn { grid-area: add; }
   h1 { font-size: 13px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #8a817a; margin: 0 0 14px; text-align: center; }
   .outfit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .piece { position: relative; border: 0; padding: 0; background: #eeebe7; border-radius: 14px; overflow: hidden; aspect-ratio: 3/4; }
@@ -69,6 +69,41 @@
                 cursor: pointer; color: #5a524b; }
   .occ button[aria-pressed="true"] { background: #fff; color: #1f1b18; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 
+  /* ---- adding your own pieces ---- */
+  .add-link { justify-self: center; margin-top: 10px; padding: 8px 14px; border: 0; background: none; font: inherit; font-size: 14px;
+              color: #8a817a; cursor: pointer; }
+  .sheet { width: min(480px, 100%); max-width: 100%; max-height: 100%; height: 100%; margin: 0 auto; padding: 0; border: 0;
+           background: #f7f4f0; color: #1f1b18; }
+  @media (min-width: 560px) { .sheet { height: auto; max-height: 92dvh; margin: auto; border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.25); } }
+  .sheet::backdrop { background: rgba(31,27,24,.45); }
+  .sheet-in { padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-head h2 { margin: 0; font-size: 18px; }
+  .x { border: 0; background: #ebe6e0; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; color: #1f1b18; }
+  .mine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mine button { position: relative; border: 0; padding: 0; border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; background: #eeebe7; cursor: pointer; font: inherit; }
+  .mine img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .mine .new { border: 2px dashed #c9c1b9; background: none; color: #5a524b; font-size: 14px; }
+  .mine .new b { display: block; font-size: 28px; font-weight: 400; }
+  .mine-note { color: #8a817a; font-size: 12px; text-align: center; margin: 12px 0 0; }
+  .photo { display: grid; place-items: center; width: 100%; aspect-ratio: 4/3; border-radius: 14px; border: 2px dashed #c9c1b9;
+           background: #fff; color: #5a524b; cursor: pointer; overflow: hidden; margin-bottom: 4px; font: inherit; text-align: center; }
+  .photo.has { border-style: solid; border-color: #eeebe7; background: #eeebe7; }
+  .photo img { width: 100%; height: 100%; object-fit: contain; }
+  .photo b { display: block; font-size: 30px; font-weight: 400; }
+  .photo-tip { color: #8a817a; font-size: 12px; margin: 0 0 4px; text-align: center; }
+  .f { margin-top: 14px; }
+  .f > label, .f > .lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a817a; margin-bottom: 6px; }
+  .f input[type=text] { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd6cf; background: #fff; color: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1px solid #ddd6cf; background: #fff; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; cursor: pointer; color: #1f1b18; }
+  .chips button[aria-pressed="true"] { background: #1f1b18; border-color: #1f1b18; color: #fff; }
+  .hint { color: #8a817a; font-size: 12px; margin: 5px 0 0; }
+  .err { color: #b3261e; font-size: 14px; margin: 14px 0 0; text-align: center; }
+  .sheet-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .sheet-btns .shuffle { flex: 1; }
+  .del { font: inherit; font-size: 15px; padding: 14px 16px; border-radius: 12px; cursor: pointer; border: 1px solid #b3261e; background: none; color: #b3261e; }
+
   /* ---- tablet, portrait: same layout, roomier ---- */
   @media (min-width: 700px) {
     body { font-size: 17px; }
@@ -90,8 +125,8 @@
     body { align-items: stretch; }
     .wrap { width: min(1280px, 100%); height: 100vh; height: 100dvh; column-gap: 28px;
             grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-            grid-template-rows: auto auto auto 1fr auto;
-            grid-template-areas: "date outfit" "wx outfit" "occ outfit" "words outfit" "shuffle outfit"; }
+            grid-template-rows: auto auto auto 1fr auto auto;
+            grid-template-areas: "date outfit" "wx outfit" "occ outfit" "words outfit" "shuffle outfit" "add outfit"; }
     h1 { text-align: left; }
     .words { align-self: center; text-align: left; margin: 12px 0; }
     .outfit { height: 100%; min-height: 0; grid-template-rows: 1fr 1fr; }
@@ -110,20 +145,30 @@
     <p class="compliment" id="compliment"></p>
   </div>
   <button class="shuffle" id="shuffle">Shuffle</button>
+  <button class="add-link" id="addBtn">＋ Add clothes</button>
 </div>
+
+<dialog class="sheet" id="sheet"><div class="sheet-in" id="sheetIn"></div></dialog>
+<input type="file" id="photoInput" accept="image/*" hidden>
 
 <script src="items.js"></script>
 <script src="style.js"></script>
 <script>
 // ---------- wardrobe ----------
 const STYLE = window.CLOSET_STYLE || {};
-const items = (window.CLOSET_ITEMS || []).map(i => ({ ...i, ...(STYLE[i.id] || {}), v: (STYLE[i.id] || {}).v || ['casual'] }));
+const BUILT_IN = (window.CLOSET_ITEMS || []).map(i => ({ ...i, ...(STYLE[i.id] || {}), v: (STYLE[i.id] || {}).v || ['casual'] }));
+let items = BUILT_IN, P;
 const byId = id => items.find(i => i.id === id);
 const month = new Date().getMonth(); // 0 = Jan
 const season = [10, 11, 0, 1, 2].includes(month) ? 'cold' : [5, 6, 7].includes(month) ? 'warm' : 'mild';
 const inSeason = i => !i.s || i.s === 'any' || season === 'mild' || i.s === season;
 const pool = c => items.filter(i => i.category === c && inSeason(i));
-const P = { top: pool('top'), bottom: pool('bottom'), shoes: pool('shoes'), acc: pool('accessory') };
+// Built-in pieces plus the ones added in the app on this device (see "my pieces" below).
+function buildCloset(mine) {
+  items = BUILT_IN.concat(mine.map(m => ({ ...m.tags, id: m.id, name: m.name, category: m.category, color: m.color, image: m.photo })));
+  P = { top: pool('top'), bottom: pool('bottom'), shoes: pool('shoes'), acc: pool('accessory') };
+}
+buildCloset([]);
 const SLOTS = ['top', 'bottom', 'shoes', 'acc'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -328,9 +373,11 @@ document.getElementById('occ').onclick = e => {
 
 // Build the outfit around the top or bottom you've seen least (that fits this occasion),
 // then pick the best-styled outfit that includes it. Every piece gets its turn.
-function shuffle() {
+function shuffle(show) {
   const valid = allOutfits().filter(o => evaluate(o));
-  if (valid.length) {
+  const withIt = show && valid.filter(o => SLOTS.some(s => o[s] === show));   // e.g. a piece just added
+  if (withIt && withIt.length) outfit = choose(withIt);
+  else if (valid.length) {
     const clothes = [...new Set(valid.flatMap(o => [o.top, o.bottom]))];
     const fewest = Math.min(...clothes.map(timesSeen));
     const least = clothes.filter(id => timesSeen(id) === fewest);
@@ -363,6 +410,7 @@ function swapPiece(slot) {
 }
 
 function renderOutfit() {
+  if (!outfit) return;
   document.getElementById('outfit').innerHTML = SLOTS.map(s => {
     const i = byId(outfit[s]);
     return `<div class="piece" data-slot="${s}"><img src="${i.image}" alt="${i.name}" title="${i.name}">
@@ -386,6 +434,193 @@ document.getElementById('outfit').onclick = e => {
   const b = e.target.closest('[data-swap]');
   if (b) swapPiece(b.dataset.swap);
 };
+
+// ---------- my pieces: clothes added in the app ----------
+// Saved on this device only (IndexedDB), photo included, and mixed in with the built-in closet.
+const DB = { name: 'outfit', store: 'pieces' };
+function db() {
+  return new Promise((ok, fail) => {
+    const r = indexedDB.open(DB.name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(DB.store, { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+}
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const t = d.transaction(DB.store, mode), req = fn(t.objectStore(DB.store));
+    t.oncomplete = () => ok(req && req.result);
+    t.onerror = () => fail(t.error);
+  });
+}
+let mine = [];
+async function loadMine() {
+  try { mine = ((await tx('readonly', s => s.getAll())) || []).sort((a, b) => a.added - b.added); } catch { mine = []; }
+  return mine;
+}
+
+// Shrink the photo so hundreds of pieces fit comfortably on a phone.
+function shrinkPhoto(file) {
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(); };
+    img.src = url;
+  });
+}
+
+// Form choices. Occasions are the fixed app list: nothing free-form.
+const KINDS = [['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes'], ['accessory', 'Accessory']];
+const PICKS = {
+  v:    { label: 'Good for', multi: true, opts: OCCASIONS.filter(([k]) => k !== 'any') },
+  s:    { label: 'Season', opts: [['any', 'Any time'], ['warm', 'Summer only'], ['cold', 'Winter only']] },
+  tone: { label: 'Shade', opts: [['light', 'Light'], ['dark', 'Dark'], ['color', 'Bold color']], hint: 'Bold color means a statement color: an outfit gets one at most.' },
+  fit:  { label: 'Fit', opts: { top: [['fitted', 'Fitted'], ['cropped', 'Cropped'], ['relaxed', 'Relaxed']],
+                               bottom: [['full', 'Full / flowy'], ['slim', 'Slim'], ['straight', 'Straight']] } },
+  len:  { label: 'Length', opts: [['mini', 'Mini'], ['midi', 'Midi'], ['maxi', 'Maxi'], ['pants', 'Pants']] },
+  shoe: { label: 'Type', opts: [['knee', 'Knee boots'], ['ankle', 'Ankle boots'], ['sneaker', 'Sneakers'], ['flat', 'Flats'], ['heel', 'Heels']] },
+  x:    { label: 'Extras', multi: true, opts: [['glam', 'Dressy'], ['sweet', 'Playful'], ['gold', 'Gold details'], ['norain', 'Not for rain'], ['hem', 'Long hem']] },
+};
+const PICK_HINT = 'Dressy: a Date outfit needs one. Playful: pleats, bows, ruffles (a Cute outfit needs one). Not for rain: satin, velvet, suede, open shoes.';
+const wants = { // which questions each kind of piece gets
+  top: ['v', 's', 'tone', 'fit', 'x'], bottom: ['v', 's', 'tone', 'fit', 'len', 'x'],
+  shoes: ['v', 's', 'tone', 'shoe', 'x'], accessory: ['v', 'x'],
+};
+const extrasFor = { top: ['glam', 'sweet', 'gold', 'norain'], bottom: ['glam', 'sweet', 'gold', 'norain', 'hem'], shoes: ['glam', 'sweet', 'gold', 'norain'], accessory: ['gold'] };
+
+const sheet = document.getElementById('sheet'), sheetIn = document.getElementById('sheetIn');
+const photoInput = document.getElementById('photoInput');
+let draft;   // the piece being added or edited
+
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const head = (title) => `<div class="sheet-head"><h2>${title}</h2><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
+
+function openSheet() {
+  if (mine.length) showMine(); else showForm();
+  if (!sheet.open) sheet.showModal();
+}
+function showMine() {
+  sheetIn.innerHTML = head('Your added clothes') + `<div class="mine">
+      <button class="new" data-act="new"><b>＋</b>Add a piece</button>
+      ${mine.map(m => `<button data-edit="${m.id}" aria-label="Edit ${esc(m.name)}"><img src="${m.photo}" alt=""></button>`).join('')}
+    </div><p class="mine-note">Tap a piece to change or remove it. Pieces you add are saved on this device.</p>`;
+}
+
+function showForm(piece) {
+  draft = piece ? JSON.parse(JSON.stringify(piece))
+                : { id: 'my-' + Date.now(), name: '', color: '', category: '', photo: '', tags: { v: [], s: 'any' } };
+  renderForm();
+}
+function renderForm(err) {
+  const d = draft, t = d.tags, k = d.category, isNew = !mine.some(m => m.id === d.id);
+  const chips = (key, opts, multi) => `<div class="chips" data-pick="${key}">${opts.map(([v, label]) => {
+      const on = key === 'x' ? extraOn(v) : multi ? (t[key] || []).includes(v) : t[key] === v;
+      return `<button type="button" data-v="${v}" aria-pressed="${!!on}">${label}</button>`; }).join('')}</div>`;
+  const field = key => {
+    const p = PICKS[key];
+    let opts = Array.isArray(p.opts) ? p.opts : p.opts[k];
+    if (key === 'x') opts = opts.filter(([v]) => extrasFor[k].includes(v));
+    return `<div class="f"><div class="lbl">${p.label}</div>${chips(key, opts, p.multi)}
+      ${p.hint ? `<p class="hint">${p.hint}</p>` : ''}${key === 'x' && k !== 'accessory' ? `<p class="hint">${PICK_HINT}</p>` : ''}</div>`;
+  };
+  sheetIn.innerHTML = head(isNew ? 'Add a piece' : 'Edit piece') + `
+    <button type="button" class="photo ${d.photo ? 'has' : ''}" data-act="photo">${d.photo
+      ? `<img src="${d.photo}" alt="">` : '<span><b>📷</b>Take or choose a photo</span>'}</button>
+    <p class="photo-tip">${d.photo ? 'Tap the photo to retake it.' : 'One piece per photo, laid flat or hung on a plain background.'}</p>
+    <div class="f"><label for="fName">Name</label><input type="text" id="fName" value="${esc(d.name)}" placeholder="e.g. Cream cable-knit sweater" autocomplete="off"></div>
+    <div class="f"><label for="fColor">Color</label><input type="text" id="fColor" value="${esc(d.color)}" placeholder="e.g. Cream" autocomplete="off"></div>
+    <div class="f"><div class="lbl">What is it</div>${chips('category', KINDS)}</div>
+    ${k ? wants[k].map(field).join('') : ''}
+    ${k && k !== 'shoes' && k !== 'accessory' ? `<div class="f"><label for="fFab">Fabric (optional)</label>
+      <input type="text" id="fFab" value="${esc(t.fab)}" placeholder="e.g. rib knit, satin, denim" autocomplete="off"></div>` : ''}
+    ${err ? `<p class="err">${err}</p>` : ''}
+    <div class="sheet-btns">${isNew ? '' : '<button type="button" class="del" data-act="delete">Remove</button>'}
+      <button type="button" class="shuffle" data-act="save">${isNew ? 'Add to my closet' : 'Save'}</button></div>`;
+}
+function extraOn(v) {
+  const t = draft.tags;
+  return v === 'norain' ? t.rain === 'no' : v === 'hem' ? t.rain === 'hem' : !!t[v];
+}
+function readText() {
+  draft.name = document.getElementById('fName')?.value.trim() ?? draft.name;
+  draft.color = document.getElementById('fColor')?.value.trim() ?? draft.color;
+  const fab = document.getElementById('fFab');
+  if (fab) draft.tags.fab = fab.value.trim().toLowerCase();
+}
+
+function pickChip(key, v) {
+  const t = draft.tags;
+  if (key === 'category') {
+    if (draft.category === v) return;
+    draft.category = v;
+    for (const q of ['fit', 'len', 'shoe']) delete t[q];   // answers that belonged to the old kind
+    if (t.rain === 'hem') delete t.rain;
+  } else if (key === 'v') {
+    t.v = t.v.includes(v) ? t.v.filter(x => x !== v) : OCCASIONS.map(o => o[0]).filter(o => o === v || t.v.includes(o));
+  } else if (key === 'x') {
+    if (v === 'norain' || v === 'hem') t.rain = t.rain === (v === 'norain' ? 'no' : 'hem') ? undefined : (v === 'norain' ? 'no' : 'hem');
+    else t[v] = !t[v] || undefined;
+  } else {
+    t[key] = v;
+    if (key === 'len' && v === 'maxi' && !t.rain) t.rain = 'hem';   // long hems drag in puddles
+  }
+  renderForm();
+}
+
+async function savePiece() {
+  readText();
+  const d = draft, t = d.tags, k = d.category;
+  const missing = !d.photo ? 'Add a photo first.' : !d.name ? 'Give it a name.' : !k ? 'Pick what it is.'
+    : !t.v.length ? 'Pick at least one occasion.' : wants[k].filter(q => q !== 'x' && q !== 'v' && !t[q])
+        .map(q => PICKS[q].label.toLowerCase())[0];
+  if (missing) return renderForm(missing.endsWith('.') ? missing : `Pick a ${missing}.`);
+  t.hook = d.name.toLowerCase();
+  if (t.tone === 'color') t.colorWord = (d.color || d.name).toLowerCase(); else delete t.colorWord;
+  if (t.gold && k !== 'accessory') t.goldBit = 'gold details'; else delete t.goldBit;
+  for (const key of Object.keys(t)) if (t[key] === undefined || t[key] === '') delete t[key];
+  d.added = d.added || Date.now();
+  try {
+    await tx('readwrite', s => s.put(d));
+    navigator.storage?.persist?.();                // ask the browser not to clear it when space runs low
+  } catch { return renderForm('Could not save on this device. Is storage full?'); }
+  await afterChange(d.id);
+}
+async function deletePiece() {
+  await tx('readwrite', s => s.delete(draft.id)).catch(() => {});
+  await afterChange();
+}
+async function afterChange(saved) {
+  buildCloset(await loadMine());
+  if (mine.length) showMine(); else sheet.close();
+  shuffle(saved);                                     // show an outfit with the piece just saved, if it fits today
+}
+
+sheetIn.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const chip = b.closest('[data-pick]');
+  if (chip) { readText(); return pickChip(chip.dataset.pick, b.dataset.v); }
+  if (b.dataset.edit) return showForm(mine.find(m => m.id === b.dataset.edit));
+  ({ close: () => sheet.close(), new: () => showForm(), photo: () => { readText(); photoInput.click(); },
+     save: savePiece, delete: deletePiece }[b.dataset.act] || (() => {}))();
+});
+photoInput.onchange = async () => {
+  const f = photoInput.files[0];
+  photoInput.value = '';
+  if (!f) return;
+  try { draft.photo = await shrinkPhoto(f); renderForm(); }
+  catch { renderForm("That photo couldn't be opened. Try another one."); }
+};
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });   // tap outside to close
+document.getElementById('addBtn').onclick = openSheet;
 
 // ---------- weather (Toronto, °C, via Open-Meteo: free, no key) ----------
 const WX = { lat: 43.6532, lon: -79.3832, tz: 'America/Toronto' };
@@ -458,10 +693,10 @@ async function loadWeather() {
 }
 
 document.getElementById('date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-document.getElementById('shuffle').onclick = shuffle;
+document.getElementById('shuffle').onclick = () => shuffle();
 renderOccasions();
-shuffle();
 loadWeather();
+loadMine().then(mine => { buildCloset(mine); shuffle(); });
 
 // Always-on devices (closet tablet): keep the forecast fresh, and start a new day after midnight.
 const openedOn = new Date().toDateString();
