@@ -1,0 +1,11 @@
+{
+  "appId": "com.todaysoutfit.app",
+  "appName": "Today's Outfit",
+  "webDir": "www",
+  "backgroundColor": "#f7f4f0",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f7f4f0",
+    "scrollEnabled": true
+  }
+}

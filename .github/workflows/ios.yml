@@ -1,0 +1,47 @@
+# Builds the iPhone app on a Mac in the cloud, so no Mac is needed at home.
+# Download "Outfit-iPhone" from the run's Artifacts and install it with Sideloadly (see ios-app/README.md).
+name: iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', 'index.html', 'items.js', 'style.js', 'images/**', 'icons/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios-app/**', '.github/workflows/ios.yml']
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Bundle the web app into the iOS project
+        run: |
+          npm ci
+          npm run sync
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Outfit.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Outfit-iPhone
+          path: ios-app/Outfit.ipa
+          retention-days: 90
