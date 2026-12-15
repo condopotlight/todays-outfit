@@ -97,7 +97,20 @@
     .outfit { height: 100%; min-height: 0; grid-template-rows: 1fr 1fr; }
     .piece { aspect-ratio: auto; min-height: 0; }
   }
+
+  /* ---- mirror mode (?mode=mirror): only the four pieces on pure black, filling the frame ---- */
+  html.mirror, html.mirror body { height: 100%; background: #000; overflow: hidden; }
+  html.mirror body { display: block; min-height: 0; }
+  html.mirror .wrap { width: 100%; height: 100%; padding: 4px; display: block; }
+  html.mirror #date, html.mirror #wx, html.mirror #occ, html.mirror .words, html.mirror #shuffle, html.mirror .swap { display: none; }
+  html.mirror .outfit { height: 100%; gap: 6px; grid-template-rows: 1fr 1fr; }
+  html.mirror .piece { background: #000; aspect-ratio: auto; min-height: 0; border-radius: 10px; }
 </style>
+<script>
+  // Mirror mode is decided before the page draws, so the normal layout never flashes.
+  const MIRROR = new URLSearchParams(location.search).get('mode') === 'mirror';
+  if (MIRROR) document.documentElement.classList.add('mirror');
+</script>
 </head>
 <body>
 <div class="wrap" id="app">
@@ -128,14 +141,18 @@ const SLOTS = ['top', 'bottom', 'shoes', 'acc'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 const today = new Date().toDateString();
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
 // Rotation memory: how many times each piece has been shown, and the last outfit's pieces.
-let seen = JSON.parse(localStorage.getItem('outfit.seen') || '{}');
+let seen = JSON.parse(store.get('outfit.seen') || '{}');
 let recent = [];
 const timesSeen = id => seen[id] || 0;
 const remember = o => {
   recent = SLOTS.map(s => o[s]);
   recent.forEach(id => seen[id] = timesSeen(id) + 1);
-  localStorage.setItem('outfit.seen', JSON.stringify(seen));
+  store.set('outfit.seen', JSON.stringify(seen));
 };
 const common = (...lists) => lists.reduce((a, b) => a.filter(x => b.includes(x)));
 
@@ -358,7 +375,7 @@ function swapPiece(slot) {
   if (!next) { flash(slot, 'No other match'); return; }
   outfit = { ...next, joke: outfit.joke };                       // keep the compliment, refresh the pitch
   seen[outfit[slot]] = timesSeen(outfit[slot]) + 1;
-  localStorage.setItem('outfit.seen', JSON.stringify(seen));
+  store.set('outfit.seen', JSON.stringify(seen));
   renderOutfit();
 }
 
@@ -407,14 +424,14 @@ const intensity = mm => mm >= 7.6 ? 'Heavy rain' : mm >= 2.5 ? 'Moderate rain' :
 async function loadWeather() {
   const box = document.getElementById('wx');
   const key = 'wx.' + today;
-  let data = JSON.parse(localStorage.getItem(key) || 'null');
+  let data = JSON.parse(store.get(key) || 'null');
   if (!data || Date.now() - data.at > 60 * 60 * 1000) {          // refresh at most hourly
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}` +
         `&hourly=temperature_2m,rain,showers,weather_code&timezone=${encodeURIComponent(WX.tz)}&forecast_days=1`;
       const j = await (await fetch(url)).json();
       data = { at: Date.now(), h: j.hourly };
-      localStorage.setItem(key, JSON.stringify(data));
+      store.set(key, JSON.stringify(data));
     } catch {
       if (!data) { box.innerHTML = '<p class="wx-note">Weather unavailable right now.</p>'; return; }
     }
@@ -461,13 +478,33 @@ document.getElementById('date').textContent = new Date().toLocaleDateString(unde
 document.getElementById('shuffle').onclick = shuffle;
 renderOccasions();
 shuffle();
-loadWeather();
+if (!MIRROR) loadWeather();
+
+// ---------- mirror mode: the page around it drives the app with messages ----------
+// {type:'styler', action:'shuffle'} or {type:'styler', action:'occasion', value:'next'};
+// after each change (and once on load) it replies {type:'styler', occasion:'<name>'}.
+const occasionName = () => OCCASIONS.find(([k]) => k === occasion)[1];
+const tellParent = () => { if (window.parent !== window) window.parent.postMessage({ type: 'styler', occasion: occasionName() }, '*'); };
+if (MIRROR) {
+  window.addEventListener('message', e => {
+    const m = e.data;
+    if (!m || m.type !== 'styler') return;
+    if (m.action === 'shuffle') shuffle();
+    else if (m.action === 'occasion' && m.value === 'next') {
+      const i = OCCASIONS.findIndex(([k]) => k === occasion);
+      occasion = OCCASIONS[(i + 1) % OCCASIONS.length][0];
+      renderOccasions(); shuffle();
+    } else return;
+    tellParent();
+  });
+  tellParent();
+}
 
 // Always-on devices (closet tablet): keep the forecast fresh, and start a new day after midnight.
 const openedOn = new Date().toDateString();
 setInterval(() => {
   if (new Date().toDateString() !== openedOn) location.reload();   // new date, new forecast, new outfit
-  else loadWeather();                                              // re-fetches at most hourly
+  else if (!MIRROR) loadWeather();                                              // re-fetches at most hourly
 }, 30 * 60 * 1000);
 
 // Offline support (only works when served over http/https, not from a double-clicked file)
